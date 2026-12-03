@@ -45,7 +45,10 @@ _plan: dict[str, Any] = {"who": "", "at": float("-inf"), "ok": False, "busy": Fa
 
 def _account() -> str:
     try:
-        from frontend.duckyos_account import account_key
+        try:
+            from backend.plugin_api import duckyos_account_account_key as account_key
+        except ImportError:  # app older than backend.plugin_api
+            from frontend.duckyos_account import account_key
 
         return str(account_key() or "")
     except Exception:
@@ -56,7 +59,10 @@ def _ask_plan(who: str, request: Callable[..., tuple[int, Any, str]] | None = No
     ok = False
     try:
         if request is None:
-            from frontend.duckyos_account import api_request as request
+            try:
+                from backend.plugin_api import api_request as request
+            except ImportError:  # app older than backend.plugin_api
+                from frontend.duckyos_account import api_request as request
         status, parsed, _raw = request("POST", BRAIN_STATUS, {}, timeout=8.0)
         payload = parsed if isinstance(parsed, dict) else {}
         payload = payload.get("payload") if isinstance(payload.get("payload"), dict) else payload
@@ -102,8 +108,14 @@ def split_model(provider: str, model: str) -> tuple[str, str]:
 def chat_model() -> tuple[str, str]:
     """(provider, model) of the chat whose agent called this tool; ('', '') outside a chat."""
     try:
-        from backend.agent.hammer_guard import current_conversation
-        from frontend.ui_web.project_chats import load_conversation_meta
+        try:
+            from backend.plugin_api import current_conversation
+        except ImportError:  # app older than backend.plugin_api
+            from backend.agent.hammer_guard import current_conversation
+        try:
+            from backend.plugin_api import load_conversation_meta
+        except ImportError:  # app older than backend.plugin_api
+            from frontend.ui_web.project_chats import load_conversation_meta
 
         conv_id = current_conversation()
         conv = load_conversation_meta(conv_id) if conv_id else None
@@ -120,7 +132,10 @@ def app_model() -> tuple[str, str]:
     if provider:
         return provider, model
     try:
-        from frontend.settings import PanelSettings
+        try:
+            from backend.plugin_api import PanelSettings
+        except ImportError:  # app older than backend.plugin_api
+            from frontend.settings import PanelSettings
 
         s = PanelSettings.load()
         qualified = str(s.default_model or "")
@@ -225,7 +240,10 @@ def gateway_face(provider: str) -> tuple[str, str]:
         return cached[1], cached[2]
     name, icon = GATEWAY_NAMES.get(provider, ""), ""
     try:
-        from backend.uefn_plugins.host import get_contributions
+        try:
+            from backend.plugin_api import get_contributions
+        except ImportError:  # app older than backend.plugin_api
+            from backend.uefn_plugins.host import get_contributions
 
         for row in get_contributions().get("llm_providers") or []:
             if str(row.get("id") or "").strip().lower() == provider:
@@ -248,7 +266,10 @@ def ducky_decide(state: Any, questions: dict[str, Any], images: dict[str, bytes]
     started = time.perf_counter()
     if request is None:
         try:
-            from frontend.duckyos_account import api_request as request
+            try:
+                from backend.plugin_api import api_request as request
+            except ImportError:  # app older than backend.plugin_api
+                from frontend.duckyos_account import api_request as request
         except Exception:
             return {"ok": False, "error": "This UEFN Ducky can't reach Ducky AI: update the app.", "refused": True}
     body = jev.build_request(state, questions, images, model)
@@ -342,7 +363,10 @@ def gateway_decide(state: Any, questions: dict[str, Any], images: dict[str, byte
         return {"ok": False, "error": NO_BRAIN, "needs_key": True}
     if complete is None:
         try:
-            from backend.automations.llm_complete import complete_prompt as complete
+            try:
+                from backend.plugin_api import complete_prompt as complete
+            except ImportError:  # app older than backend.plugin_api
+                from backend.automations.llm_complete import complete_prompt as complete
         except Exception:
             return {"ok": False, "error": "This UEFN Ducky can't ask a gateway model from a plugin: update the app."}
     # ponytail: complete_prompt takes picture paths, so frames go through a temp folder per call.

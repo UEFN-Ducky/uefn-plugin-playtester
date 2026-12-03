@@ -26,7 +26,10 @@ _MANAGER: testers.TesterManager | None = None
 
 def _settings() -> dict[str, Any]:
     try:
-        from frontend.ui_web.plugin_host_api import prefs_plugin_get
+        try:
+            from backend.plugin_api import prefs_plugin_get
+        except ImportError:  # app older than backend.plugin_api
+            from frontend.ui_web.plugin_host_api import prefs_plugin_get
 
         return prefs_plugin_get(PLUGIN_ID) or {}
     except Exception:
@@ -35,7 +38,10 @@ def _settings() -> dict[str, Any]:
 
 def _save_setting(key: str, value: Any) -> None:
     try:
-        from frontend.ui_web.plugin_host_api import prefs_plugin_get, prefs_plugin_set
+        try:
+            from backend.plugin_api import prefs_plugin_get, prefs_plugin_set
+        except ImportError:  # app older than backend.plugin_api
+            from frontend.ui_web.plugin_host_api import prefs_plugin_get, prefs_plugin_set
 
         slot = dict(prefs_plugin_get(PLUGIN_ID) or {})
         slot[key] = value
@@ -49,7 +55,10 @@ def _island() -> str:
     try:
         import os
 
-        from frontend.settings import PanelSettings
+        try:
+            from backend.plugin_api import PanelSettings
+        except ImportError:  # app older than backend.plugin_api
+            from frontend.settings import PanelSettings
 
         root = PanelSettings.load().uefn_project_root or ""
         return os.path.basename(os.path.normpath(root)) if root else ""
@@ -58,14 +67,20 @@ def _island() -> str:
 
 
 def _push(event: dict[str, Any]) -> None:
-    from frontend.ui_web.verse_editor.panel_events import push_agent_event
+    try:
+        from backend.plugin_api import push_agent_event
+    except ImportError:  # app older than backend.plugin_api
+        from frontend.ui_web.verse_editor.panel_events import push_agent_event
 
     push_agent_event(event)
 
 
 def _chat() -> str:
     try:
-        from backend.agent.hammer_guard import current_conversation
+        try:
+            from backend.plugin_api import current_conversation
+        except ImportError:  # app older than backend.plugin_api
+            from backend.agent.hammer_guard import current_conversation
 
         return str(current_conversation() or "")
     except Exception:
@@ -144,8 +159,14 @@ def register(api: Any) -> None:
     def add_beacon() -> dict[str, Any]:
         """Write the beacon's Verse file into the open project (Ducky's project writer, so Changes can undo it)."""
         try:
-            from backend.uefn_plugins.host import get_contributions
-            from frontend.ui_web.project_files import create_project_folder, create_project_verse_file
+            try:
+                from backend.plugin_api import get_contributions
+            except ImportError:  # app older than backend.plugin_api
+                from backend.uefn_plugins.host import get_contributions
+            try:
+                from backend.plugin_api import create_project_folder, create_project_verse_file
+            except ImportError:  # app older than backend.plugin_api
+                from frontend.ui_web.project_files import create_project_folder, create_project_verse_file
         except Exception:
             return {"ok": False, "error": "This UEFN Ducky can't write project files from a plugin: update the app."}
         row = next((r for r in get_contributions().get("verse_templates") or []

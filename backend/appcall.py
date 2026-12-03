@@ -16,7 +16,10 @@ PLUGIN_ID = "playtester"
 
 def in_app() -> bool:
     try:
-        from frontend.ui_web import browser_overlay
+        try:
+            from backend.plugin_api import browser_overlay
+        except ImportError:  # app older than backend.plugin_api
+            from frontend.ui_web import browser_overlay
     except Exception:
         return False
     return getattr(browser_overlay, "_main_window", None) is not None
@@ -27,7 +30,10 @@ def call_app(method: str, params: dict[str, Any], timeout_s: float = 30.0) -> di
     import urllib.request
 
     try:
-        from frontend.settings import PANEL_LISTENER_PORT
+        try:
+            from backend.plugin_api import PANEL_LISTENER_PORT
+        except ImportError:  # app older than backend.plugin_api
+            from frontend.settings import PANEL_LISTENER_PORT
     except Exception:
         return {"ok": False, "error": "This UEFN Ducky can't reach its window from a tool: update the app."}
     body = json.dumps({"args": {"plugin_id": PLUGIN_ID, "method": method, "params": params}}).encode("utf-8")

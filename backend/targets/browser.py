@@ -38,7 +38,10 @@ _BUTTON = {0x0002: ("left", "mousePressed"), 0x0004: ("left", "mouseReleased"),
 
 def web_op(op: str, pane: str = "", args: dict[str, Any] | None = None) -> dict[str, Any]:
     """One fixed operation on a Browser page tab; runs in Ducky's window process."""
-    from frontend.ui_web import browser_overlay as bo
+    try:
+        from backend.plugin_api import browser_overlay as bo
+    except ImportError:  # app older than backend.plugin_api
+        from frontend.ui_web import browser_overlay as bo
 
     args = args if isinstance(args, dict) else {}
     pane = str(pane or "")

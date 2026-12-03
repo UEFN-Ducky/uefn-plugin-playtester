@@ -57,7 +57,10 @@ def client() -> dict[str, Any]:
         return {"ok": False, "error": ("Play Tester needs Windows (it drives the Fortnite client window). "
                                         "On a Mac, run the playtest on the paired Windows PC.")}
     try:
-        from backend.tools.uefn.fortnite_client import client_status
+        try:
+            from backend.plugin_api import client_status
+        except ImportError:  # app older than backend.plugin_api
+            from backend.tools.uefn.fortnite_client import client_status
     except Exception:
         return {"ok": False, "error": "This UEFN Ducky has no Fortnite client support: update the app."}
     try:

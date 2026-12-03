@@ -31,13 +31,19 @@ _RETRY = (429, 529)
 def api_key() -> str:
     """The TypeSafe key as saved now (the agents' bridge is its own process)."""
     try:
-        from backend.agent.secrets import get_key_fresh
+        try:
+            from backend.plugin_api import get_key_fresh
+        except ImportError:  # app older than backend.plugin_api
+            from backend.agent.secrets import get_key_fresh
 
         return (get_key_fresh(SECRET_KEY) or "").strip()
     except Exception:
         pass
     try:
-        from backend.agent.secrets import get_key
+        try:
+            from backend.plugin_api import get_key
+        except ImportError:  # app older than backend.plugin_api
+            from backend.agent.secrets import get_key
 
         return (get_key(SECRET_KEY) or "").strip()
     except Exception:
