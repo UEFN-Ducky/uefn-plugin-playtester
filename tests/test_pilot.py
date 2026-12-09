@@ -176,7 +176,9 @@ def test_stop_from_another_process_stops_after_the_step(tmp_path):
     never = lambda i: {**walk_answers(0), "seen": {"type": "noul", "noul": 0.1}}
     the, store, game, _ = make(tmp_path, client=ScriptJev(never, delay=0.05))
     rid = the.start(goal="find the button", target="the button")["run_id"]
-    time.sleep(0.2)
+    deadline = time.time() + 10
+    while not game.ctrl.ran and time.time() < deadline:  # a busy PC may take longer than 0.2 s to step
+        time.sleep(0.02)
     store.request_stop(rid)  # what the tab does from the app process
     run = wait_done(the, rid)
     assert run["status"] == "stopped" and game.ctrl.released >= 1
